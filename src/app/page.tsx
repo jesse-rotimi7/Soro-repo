@@ -2,16 +2,30 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { FiMessageCircle, FiUsers, FiZap, FiShield, FiSmartphone, FiGlobe } from 'react-icons/fi';
 
 export default function Home() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  const router = useRouter();
   const [mounted, setMounted] = useState(false);
+  const [hasStoredSession, setHasStoredSession] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    // Check for stored session (token without explicit logout)
+    const storedToken = localStorage.getItem('token');
+    const storedUser = localStorage.getItem('user');
+    setHasStoredSession(!!(storedToken && storedUser));
   }, []);
+
+  // If user is already authenticated, redirect to chat
+  useEffect(() => {
+    if (!loading && user) {
+      router.push('/chat');
+    }
+  }, [user, loading, router]);
 
   const features = [
     {
@@ -65,18 +79,30 @@ export default function Home() {
             <span className="text-2xl font-bold text-white">Soro</span>
           </div>
           <div className="flex items-center space-x-4">
-            <Link
-              href="/login"
-              className="text-gray-300 hover:text-white transition-colors px-4 py-2"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/register"
-              className="bg-gradient-to-r from-[#F18805] to-[#FF9500] hover:from-[#FF9500] hover:to-[#F18805] text-black font-semibold px-6 py-2.5 rounded-full transition-all duration-300 hover:shadow-lg hover:shadow-[#F18805]/25"
-            >
-              Get Started
-            </Link>
+            {hasStoredSession && !loading ? (
+              <Link
+                href="/chat"
+                className="bg-gradient-to-r from-[#F18805] to-[#FF9500] hover:from-[#FF9500] hover:to-[#F18805] text-black font-semibold px-6 py-2.5 rounded-full transition-all duration-300 hover:shadow-lg hover:shadow-[#F18805]/25 flex items-center space-x-2"
+              >
+                <FiMessageCircle className="w-4 h-4" />
+                <span>Resume Chatting</span>
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="text-gray-300 hover:text-white transition-colors px-4 py-2"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href="/register"
+                  className="bg-gradient-to-r from-[#F18805] to-[#FF9500] hover:from-[#FF9500] hover:to-[#F18805] text-black font-semibold px-6 py-2.5 rounded-full transition-all duration-300 hover:shadow-lg hover:shadow-[#F18805]/25"
+                >
+                  Get Started
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </nav>
@@ -100,27 +126,47 @@ export default function Home() {
           </h1>
           
           <p className={`text-lg sm:text-xl text-gray-400 max-w-2xl mx-auto mb-10 transition-all duration-700 delay-300 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            Experience seamless real-time communication with Soro. Built with modern technologies for speed, security, and an exceptional user experience.
+            {hasStoredSession && !loading 
+              ? "Welcome back! Continue your conversations where you left off."
+              : "Experience seamless real-time communication with Soro. Built with modern technologies for speed, security, and an exceptional user experience."
+            }
           </p>
           
           <div className={`flex flex-col sm:flex-row items-center justify-center gap-4 transition-all duration-700 delay-400 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <Link
-              href="/register"
-              className="group relative bg-gradient-to-r from-[#F18805] to-[#FF9500] text-black font-semibold px-8 py-4 rounded-full text-lg transition-all duration-300 hover:shadow-xl hover:shadow-[#F18805]/30 hover:scale-105"
-            >
-              <span className="relative z-10 flex items-center space-x-2">
-                <span>Start Chatting</span>
-                <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                </svg>
-              </span>
-            </Link>
-            <Link
-              href="/login"
-              className="group flex items-center space-x-2 text-gray-300 hover:text-white font-medium px-8 py-4 rounded-full border border-gray-700 hover:border-gray-600 transition-all duration-300 hover:bg-gray-800/50"
-            >
-              <span>I have an account</span>
-            </Link>
+            {hasStoredSession && !loading ? (
+              <Link
+                href="/chat"
+                className="group relative bg-gradient-to-r from-[#F18805] to-[#FF9500] text-black font-semibold px-8 py-4 rounded-full text-lg transition-all duration-300 hover:shadow-xl hover:shadow-[#F18805]/30 hover:scale-105"
+              >
+                <span className="relative z-10 flex items-center space-x-2">
+                  <FiMessageCircle className="w-5 h-5" />
+                  <span>Resume Chatting</span>
+                  <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                  </svg>
+                </span>
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/register"
+                  className="group relative bg-gradient-to-r from-[#F18805] to-[#FF9500] text-black font-semibold px-8 py-4 rounded-full text-lg transition-all duration-300 hover:shadow-xl hover:shadow-[#F18805]/30 hover:scale-105"
+                >
+                  <span className="relative z-10 flex items-center space-x-2">
+                    <span>Start Chatting</span>
+                    <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                    </svg>
+                  </span>
+                </Link>
+                <Link
+                  href="/login"
+                  className="group flex items-center space-x-2 text-gray-300 hover:text-white font-medium px-8 py-4 rounded-full border border-gray-700 hover:border-gray-600 transition-all duration-300 hover:bg-gray-800/50"
+                >
+                  <span>I have an account</span>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </section>
@@ -180,25 +226,27 @@ export default function Home() {
       </section> */}
 
       {/* CTA Section */}
-      <section className="relative z-10 px-6 py-20 pb-32">
-        <div className={`max-w-4xl mx-auto text-center transition-all duration-700 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`} style={{ transitionDelay: '1000ms' }}>
-          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-            Ready to start chatting?
-          </h2>
-          <p className="text-gray-400 mb-8 max-w-xl mx-auto">
-            Join Soro today and experience the future of real-time communication.
-          </p>
-          <Link
-            href="/register"
-            className="inline-flex items-center space-x-2 bg-gradient-to-r from-[#F18805] to-[#FF9500] hover:from-[#FF9500] hover:to-[#F18805] text-black font-semibold px-8 py-4 rounded-full text-lg transition-all duration-300 hover:shadow-xl hover:shadow-[#F18805]/30 hover:scale-105"
-          >
-            <span>Create Free Account</span>
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-            </svg>
-          </Link>
-        </div>
-      </section>
+      {!hasStoredSession && (
+        <section className="relative z-10 px-6 py-20 pb-32">
+          <div className={`max-w-4xl mx-auto text-center transition-all duration-700 ${mounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`} style={{ transitionDelay: '1000ms' }}>
+            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
+              Ready to start chatting?
+            </h2>
+            <p className="text-gray-400 mb-8 max-w-xl mx-auto">
+              Join Soro today and experience the future of real-time communication.
+            </p>
+            <Link
+              href="/register"
+              className="inline-flex items-center space-x-2 bg-gradient-to-r from-[#F18805] to-[#FF9500] hover:from-[#FF9500] hover:to-[#F18805] text-black font-semibold px-8 py-4 rounded-full text-lg transition-all duration-300 hover:shadow-xl hover:shadow-[#F18805]/30 hover:scale-105"
+            >
+              <span>Create Free Account</span>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* Footer */}
       <footer className="relative z-10 border-t border-gray-800 px-6 py-8">
